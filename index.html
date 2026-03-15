@@ -1,0 +1,509 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AQUACAST · Advanced AI Flood Intelligence</title>
+    
+    <!-- SEO & Meta -->
+    <meta name="description" content="AQUACAST: Next-generation AI-driven flood prediction and urban resilience platform.">
+    
+    <!-- External Assets -->
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
+    <link href="https://unpkg.com/aos@2.3.1/dist/aos.css" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+    <style>
+        :root {
+            --primary: #00f2ff;
+            --primary-dark: #0891b2;
+            --bg-deep: #020617;
+            --card-border: rgba(0, 242, 255, 0.15);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-deep);
+            color: #f1f5f9;
+            overflow-x: hidden;
+        }
+
+        .mono { font-family: 'JetBrains Mono', monospace; }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #020617; }
+        ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--primary-dark); }
+
+        /* Glassmorphism */
+        .glass {
+            background: rgba(15, 23, 42, 0.7);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--card-border);
+        }
+
+        .hero-title {
+            background: linear-gradient(to bottom right, #fff 30%, var(--primary) 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .neon-glow {
+            box-shadow: 0 0 20px rgba(0, 242, 255, 0.2);
+        }
+
+        /* Particles Background */
+        #canvas-container {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* Animated Grid */
+        .grid-bg {
+            background-image: 
+                linear-gradient(rgba(0, 242, 255, 0.05) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(0, 242, 255, 0.05) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
+
+        /* Dashboard Stats Animation */
+        @keyframes pulse-cyan {
+            0% { transform: scale(1); opacity: 0.8; }
+            50% { transform: scale(1.05); opacity: 1; }
+            100% { transform: scale(1); opacity: 0.8; }
+        }
+        .status-pulse {
+            animation: pulse-cyan 2s infinite ease-in-out;
+        }
+
+        #dashboardMap { height: 450px; width: 100%; filter: hue-rotate(160deg) brightness(0.8) contrast(1.2); }
+        
+        .tab-active {
+            border-bottom: 2px solid var(--primary);
+            color: var(--primary);
+        }
+
+        .telemetry-feed {
+            height: 200px;
+            overflow-y: hidden;
+            mask-image: linear-gradient(to bottom, transparent, black 20%, black 80%, transparent);
+        }
+    </style>
+</head>
+<body class="grid-bg">
+
+    <div id="canvas-container"></div>
+
+    <!-- NAVIGATION -->
+    <nav class="fixed top-0 w-full z-50 glass px-6 py-4 flex justify-between items-center border-b border-white/5">
+        <div class="flex items-center gap-2">
+            <div class="w-10 h-10 bg-primary-dark rounded-lg flex items-center justify-center neon-glow">
+                <i class="fas fa-droplet text-white text-xl"></i>
+            </div>
+            <span class="text-2xl font-extrabold tracking-tighter">AQUACAST<span class="text-cyan-400 font-light">.AI</span></span>
+        </div>
+        
+        <div class="hidden lg:flex space-x-10 text-sm font-semibold uppercase tracking-widest text-gray-400">
+            <a href="#problem" class="hover:text-cyan-400 transition">Metrics</a>
+            <a href="#solution" class="hover:text-cyan-400 transition">Intelligence</a>
+            <a href="#dashboard" class="hover:text-cyan-400 transition">Command Center</a>
+            <a href="#tech" class="hover:text-cyan-400 transition">Protocol</a>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <button class="hidden sm:block px-6 py-2 border border-cyan-500/30 rounded-full text-xs font-bold hover:bg-cyan-500/10 transition">PORTAL LOGIN</button>
+            <button class="bg-cyan-500 text-slate-900 px-6 py-2 rounded-full text-xs font-extrabold hover:bg-cyan-400 transition shadow-[0_0_15px_rgba(6,182,212,0.5)]">DEPLOY SYSTEM</button>
+        </div>
+    </nav>
+
+    <!-- HERO SECTION -->
+    <header class="relative pt-40 pb-20 px-6 max-w-7xl mx-auto flex flex-col items-center text-center z-10">
+        <div class="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-cyan-500/10 border border-cyan-500/20 text-cyan-400 text-xs font-bold mb-8 tracking-widest uppercase" data-aos="fade-down">
+            <span class="relative flex h-2 w-2">
+                <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75"></span>
+                <span class="relative inline-flex rounded-full h-2 w-2 bg-cyan-500"></span>
+            </span>
+            System Online: Global Flood Monitoring v4.2
+        </div>
+        
+        <h1 class="text-6xl md:text-8xl font-black hero-title leading-tight tracking-tighter mb-6" data-aos="zoom-out">
+            PREDICTING THE <br>UNSTOPPABLE.
+        </h1>
+        
+        <p class="text-xl md:text-2xl text-gray-400 max-w-3xl font-light mb-12" data-aos="fade-up" data-aos-delay="200">
+            Deploying high-fidelity <span class="text-white font-semibold">Climate Intelligence</span> to protect coastal cities and urban infrastructure from catastrophic flood events.
+        </p>
+
+        <div class="flex flex-col sm:flex-row gap-6" data-aos="fade-up" data-aos-delay="400">
+            <button class="px-10 py-5 bg-cyan-500 text-slate-950 font-black rounded-xl text-lg hover:scale-105 transition-all shadow-xl shadow-cyan-500/20">
+                EXPLORE DASHBOARD
+            </button>
+            <button class="px-10 py-5 bg-white/5 border border-white/10 backdrop-blur-md rounded-xl text-lg font-bold hover:bg-white/10 transition">
+                VIEW RESEARCH
+            </button>
+        </div>
+    </header>
+
+    <!-- METRICS SECTION -->
+    <section id="problem" class="py-24 px-6 max-w-7xl mx-auto relative z-10">
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div class="glass p-8 rounded-2xl" data-aos="fade-up">
+                <div class="text-cyan-500 mono text-sm mb-4">ERR_RATE_GLOBAL</div>
+                <div class="text-4xl font-black mb-2">$320B</div>
+                <div class="text-gray-500 text-xs uppercase tracking-widest">Annual Economic Impact</div>
+            </div>
+            <div class="glass p-8 rounded-2xl" data-aos="fade-up" data-aos-delay="100">
+                <div class="text-amber-500 mono text-sm mb-4">VULNERABILITY_INDEX</div>
+                <div class="text-4xl font-black mb-2">1.8B</div>
+                <div class="text-gray-500 text-xs uppercase tracking-widest">Lives at Immediate Risk</div>
+            </div>
+            <div class="glass p-8 rounded-2xl border-cyan-500/40 shadow-lg shadow-cyan-500/5" data-aos="fade-up" data-aos-delay="200">
+                <div class="text-cyan-400 mono text-sm mb-4">AQUACAST_LEAD_TIME</div>
+                <div class="text-4xl font-black mb-2">+120h</div>
+                <div class="text-gray-500 text-xs uppercase tracking-widest">Advance Warning Window</div>
+            </div>
+            <div class="glass p-8 rounded-2xl" data-aos="fade-up" data-aos-delay="300">
+                <div class="text-green-500 mono text-sm mb-4">MITIGATION_EFFICIENCY</div>
+                <div class="text-4xl font-black mb-2">62%</div>
+                <div class="text-gray-500 text-xs uppercase tracking-widest">Damage Reduction Avg</div>
+            </div>
+        </div>
+    </section>
+
+    <!-- INTELLIGENCE PIPELINE -->
+    <section id="solution" class="py-24 px-6 max-w-7xl mx-auto z-10">
+        <div class="text-center mb-16">
+            <h2 class="text-4xl md:text-5xl font-black mb-4">THE NEURAL PIPELINE</h2>
+            <div class="h-1 w-24 bg-cyan-500 mx-auto rounded-full"></div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-12 items-center">
+            <!-- Data Collection -->
+            <div class="space-y-8" data-aos="fade-right">
+                <div class="group glass p-6 rounded-2xl hover:border-cyan-500/50 transition">
+                    <div class="w-12 h-12 rounded-lg bg-cyan-500/20 flex items-center justify-center text-cyan-400 mb-4 group-hover:scale-110 transition">
+                        <i class="fas fa-satellite"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Multispectral Ingestion</h3>
+                    <p class="text-gray-400 text-sm">Synthetic Aperture Radar (SAR) and optical satellite data fusion for real-time terrain mapping.</p>
+                </div>
+                <div class="group glass p-6 rounded-2xl hover:border-cyan-500/50 transition">
+                    <div class="w-12 h-12 rounded-lg bg-cyan-500/20 flex items-center justify-center text-cyan-400 mb-4 group-hover:scale-110 transition">
+                        <i class="fas fa-microchip"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">IoT Edge Telemetry</h3>
+                    <p class="text-gray-400 text-sm">Direct integration with thousands of water-level sensors and river discharge stations.</p>
+                </div>
+            </div>
+
+            <!-- Central AI Visualization -->
+            <div class="relative flex justify-center py-10" data-aos="zoom-in">
+                <div class="w-64 h-64 md:w-80 md:h-80 rounded-full border border-cyan-500/30 flex items-center justify-center relative">
+                    <div class="absolute inset-0 rounded-full border-t-2 border-cyan-500 animate-[spin_10s_linear_infinite]"></div>
+                    <div class="absolute inset-4 rounded-full border-b-2 border-cyan-400/30 animate-[spin_15s_linear_infinite_reverse]"></div>
+                    <div class="text-center">
+                        <div class="text-xs mono text-cyan-500 mb-1">AI CORE</div>
+                        <div class="text-3xl font-black tracking-tighter">LSTM<br>DEEPNET</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Intelligent Outputs -->
+            <div class="space-y-8" data-aos="fade-left">
+                <div class="group glass p-6 rounded-2xl hover:border-cyan-500/50 transition">
+                    <div class="w-12 h-12 rounded-lg bg-cyan-500/20 flex items-center justify-center text-cyan-400 mb-4 group-hover:scale-110 transition">
+                        <i class="fas fa-map-location-dot"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Probabilistic Heatmaps</h3>
+                    <p class="text-gray-400 text-sm">Spatial risk analysis displaying projected inundation levels at 10m grid resolution.</p>
+                </div>
+                <div class="group glass p-6 rounded-2xl hover:border-cyan-500/50 transition">
+                    <div class="w-12 h-12 rounded-lg bg-cyan-500/20 flex items-center justify-center text-cyan-400 mb-4 group-hover:scale-110 transition">
+                        <i class="fas fa-bullhorn"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-2">Autonomous Alerts</h3>
+                    <p class="text-gray-400 text-sm">Hyper-targeted early warning delivery via SMS, app push, and broadcast sirens.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- COMMAND CENTER (DASHBOARD) -->
+    <section id="dashboard" class="py-24 px-6 bg-slate-900/50 z-10 relative">
+        <div class="max-w-7xl mx-auto">
+            <div class="flex flex-col md:flex-row justify-between items-end mb-12 gap-6">
+                <div>
+                    <h2 class="text-4xl font-black mb-2 uppercase tracking-tight">Command Center</h2>
+                    <p class="text-cyan-500 mono text-sm">Live Operational Status: <span class="text-green-500">NOMINAL</span></p>
+                </div>
+                <div class="flex gap-2">
+                    <button class="px-4 py-2 bg-cyan-500/10 border border-cyan-500/20 rounded-lg text-xs font-bold text-cyan-400">GLOBAL_VIEW</button>
+                    <button class="px-4 py-2 bg-white/5 border border-white/10 rounded-lg text-xs font-bold">LOCAL_SENSOR_HUB</button>
+                </div>
+            </div>
+
+            <div class="grid lg:grid-cols-4 gap-6">
+                <!-- Main Map View -->
+                <div class="lg:col-span-3 glass rounded-3xl overflow-hidden p-2">
+                    <div id="dashboardMap"></div>
+                    <div class="p-6 grid grid-cols-2 md:grid-cols-4 gap-4 bg-slate-900">
+                        <div class="border-r border-white/5 pr-4">
+                            <span class="block text-gray-500 text-[10px] uppercase font-bold mb-1">Active Alerts</span>
+                            <span class="text-2xl font-black text-amber-500">14 <i class="fas fa-arrow-up text-xs ml-1"></i></span>
+                        </div>
+                        <div class="border-r border-white/5 pr-4">
+                            <span class="block text-gray-500 text-[10px] uppercase font-bold mb-1">Precipitation (24h)</span>
+                            <span class="text-2xl font-black">42.4mm</span>
+                        </div>
+                        <div class="border-r border-white/5 pr-4">
+                            <span class="block text-gray-500 text-[10px] uppercase font-bold mb-1">River Station Stability</span>
+                            <span class="text-2xl font-black text-green-400">98.2%</span>
+                        </div>
+                        <div>
+                            <span class="block text-gray-500 text-[10px] uppercase font-bold mb-1">System Latency</span>
+                            <span class="text-2xl font-black mono">14ms</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Live Telemetry & Charts -->
+                <div class="space-y-6">
+                    <div class="glass p-6 rounded-2xl">
+                        <h4 class="text-xs font-bold text-gray-400 mb-4 uppercase tracking-widest">Neural Forecast</h4>
+                        <div class="h-32">
+                            <canvas id="forecastChart"></canvas>
+                        </div>
+                    </div>
+                    
+                    <div class="glass p-6 rounded-2xl flex flex-col h-[300px]">
+                        <h4 class="text-xs font-bold text-gray-400 mb-4 uppercase tracking-widest">Telemetry Stream</h4>
+                        <div id="telemetryFeed" class="telemetry-feed mono text-[10px] text-cyan-400 space-y-1">
+                            <!-- JS injected log lines -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- TECHNOLOGY PROTOCOL -->
+    <section id="tech" class="py-24 px-6 max-w-7xl mx-auto z-10">
+        <div class="grid md:grid-cols-2 gap-20">
+            <div>
+                <h2 class="text-4xl font-black mb-8">TECH STACK</h2>
+                <div class="flex flex-wrap gap-4">
+                    <span class="px-6 py-3 glass rounded-xl text-sm font-bold border-l-4 border-cyan-500">TensorFlow Extended</span>
+                    <span class="px-6 py-3 glass rounded-xl text-sm font-bold border-l-4 border-cyan-500">Apache Kafka</span>
+                    <span class="px-6 py-3 glass rounded-xl text-sm font-bold border-l-4 border-cyan-500">Kubernetes Edge</span>
+                    <span class="px-6 py-3 glass rounded-xl text-sm font-bold border-l-4 border-cyan-500">PostGIS Core</span>
+                    <span class="px-6 py-3 glass rounded-xl text-sm font-bold border-l-4 border-cyan-500">Sentinel-1 API</span>
+                </div>
+                <div class="mt-12 p-8 bg-cyan-500 rounded-3xl text-slate-950">
+                    <h3 class="text-2xl font-black mb-4">AQUACAST 2030 Mission</h3>
+                    <p class="font-bold opacity-80 leading-relaxed">We are building an autonomous climate guardian system that not only predicts disasters but orchestrates infrastructure response (dams, gates, and drainage) without human latency.</p>
+                </div>
+            </div>
+            <div class="grid grid-cols-2 gap-6">
+                <div class="glass p-6 rounded-2xl border-t-2 border-cyan-500">
+                    <i class="fas fa-shield-halved text-2xl text-cyan-400 mb-4"></i>
+                    <h4 class="font-bold mb-2">Civic Resillience</h4>
+                    <p class="text-xs text-gray-400">Hardening urban environments against the inevitable sea-level rise.</p>
+                </div>
+                <div class="glass p-6 rounded-2xl border-t-2 border-cyan-500">
+                    <i class="fas fa-route text-2xl text-cyan-400 mb-4"></i>
+                    <h4 class="font-bold mb-2">Evac Optim</h4>
+                    <p class="text-xs text-gray-400">AI-driven traffic routing for emergency exit strategies.</p>
+                </div>
+                <div class="glass p-6 rounded-2xl border-t-2 border-cyan-500">
+                    <i class="fas fa-coins text-2xl text-cyan-400 mb-4"></i>
+                    <h4 class="font-bold mb-2">Insurance Risk</h4>
+                    <p class="text-xs text-gray-400">Actuarial models based on hyper-local flooding probabilities.</p>
+                </div>
+                <div class="glass p-6 rounded-2xl border-t-2 border-cyan-500">
+                    <i class="fas fa-network-wired text-2xl text-cyan-400 mb-4"></i>
+                    <h4 class="font-bold mb-2">IoT Mesh</h4>
+                    <p class="text-xs text-gray-400">Offline-first sensor networking for disaster scenarios.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FINAL CTA -->
+    <section class="py-32 px-6 z-10 relative overflow-hidden">
+        <div class="max-w-4xl mx-auto glass p-16 rounded-[3rem] text-center border-2 border-cyan-500/30 relative">
+            <div class="absolute -top-12 left-1/2 -translate-x-1/2 w-24 h-24 bg-cyan-500 rounded-full flex items-center justify-center neon-glow">
+                <i class="fas fa-lock-open text-3xl text-slate-900"></i>
+            </div>
+            <h2 class="text-5xl font-black mb-6 mt-4">SECURE YOUR COASTLINE</h2>
+            <p class="text-xl text-gray-400 mb-12">Integrate AQUACAST intelligence into your city's emergency framework today.</p>
+            <div class="flex flex-wrap justify-center gap-4">
+                <button class="px-12 py-5 bg-cyan-500 text-slate-950 font-black rounded-2xl text-lg hover:scale-105 transition-all">REQUEST GOVERNMENT DEMO</button>
+                <button class="px-12 py-5 bg-white/5 border border-white/20 rounded-2xl text-lg font-bold">CONTACT RESEARCHERS</button>
+            </div>
+        </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="py-12 px-6 border-t border-white/5 bg-slate-950 z-10 relative">
+        <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-8">
+            <div class="flex items-center gap-2 opacity-50">
+                <i class="fas fa-droplet text-cyan-500"></i>
+                <span class="font-black tracking-widest text-sm uppercase">AQUACAST CORE SYSTEM</span>
+            </div>
+            <div class="flex gap-8 text-xs font-bold text-gray-500 uppercase tracking-widest">
+                <a href="#" class="hover:text-cyan-400">Documentation</a>
+                <a href="#" class="hover:text-cyan-400">Open Data Policy</a>
+                <a href="#" class="hover:text-cyan-400">Ethical AI Charter</a>
+                <a href="#" class="hover:text-cyan-400">Privacy Protocol</a>
+            </div>
+            <div class="text-[10px] text-gray-600 mono uppercase">© 2025 CLIMATE_OPS_DIV · DELFT LABS</div>
+        </div>
+    </footer>
+
+    <script>
+        // --- 1. THREE.JS ATMOSPHERIC BACKGROUND ---
+        let scene, camera, renderer, particles;
+        function initThree() {
+            scene = new THREE.Scene();
+            camera = new THREE.PerspectiveCamera(75, window.innerWidth / window.innerHeight, 0.1, 1000);
+            renderer = new THREE.WebGLRenderer({ alpha: true });
+            renderer.setSize(window.innerWidth, window.innerHeight);
+            document.getElementById('canvas-container').appendChild(renderer.domElement);
+
+            const geometry = new THREE.BufferGeometry();
+            const vertices = [];
+            for (let i = 0; i < 5000; i++) {
+                vertices.push(Math.random() * 2000 - 1000);
+                vertices.push(Math.random() * 2000 - 1000);
+                vertices.push(Math.random() * 2000 - 1000);
+            }
+            geometry.setAttribute('position', new THREE.Float32BufferAttribute(vertices, 3));
+            
+            const material = new THREE.PointsMaterial({ size: 2, color: 0x00f2ff, transparent: true, opacity: 0.1 });
+            particles = new THREE.Points(geometry, material);
+            scene.add(particles);
+
+            camera.position.z = 500;
+        }
+
+        function animateThree() {
+            requestAnimationFrame(animateThree);
+            particles.rotation.y += 0.0005;
+            particles.rotation.x += 0.0002;
+            renderer.render(scene, camera);
+        }
+
+        // --- 2. LEAFLET COMMAND CENTER MAP ---
+        function initMap() {
+            const map = L.map('dashboardMap', { zoomControl: false }).setView([52.3676, 4.9041], 12); // Centered on Amsterdam/Delft region
+            
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+                attribution: '&copy; CartoDB'
+            }).addTo(map);
+
+            // Simulation of high-risk flood polygons
+            const highRiskArea = [
+                [52.38, 4.85], [52.40, 4.90], [52.38, 4.95], [52.35, 4.92], [52.36, 4.88]
+            ];
+            L.polygon(highRiskArea, {
+                color: '#00f2ff',
+                fillColor: '#00f2ff',
+                fillOpacity: 0.2,
+                weight: 2,
+                dashArray: '5, 10'
+            }).addTo(map).bindPopup("<b>Projected Impact Zone</b><br>Station Alpha-7 Risk: HIGH");
+
+            // Animated pulsers for stations
+            const pulseIcon = L.divIcon({
+                className: 'custom-div-icon',
+                html: "<div class='w-4 h-4 bg-cyan-500 rounded-full status-pulse border-2 border-white shadow-[0_0_10px_#00f2ff]'></div>",
+                iconSize: [16, 16],
+                iconAnchor: [8, 8]
+            });
+            L.marker([52.37, 4.89], {icon: pulseIcon}).addTo(map);
+            L.marker([52.39, 4.93], {icon: pulseIcon}).addTo(map);
+        }
+
+        // --- 3. CHARTS & TELEMETRY ---
+        function initCharts() {
+            const ctx = document.getElementById('forecastChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['T-12', 'T-6', 'NOW', 'T+6', 'T+12', 'T+24'],
+                    datasets: [{
+                        label: 'Water Level (m)',
+                        data: [1.2, 1.3, 1.8, 2.4, 2.1, 1.5],
+                        borderColor: '#00f2ff',
+                        backgroundColor: 'rgba(0, 242, 255, 0.1)',
+                        fill: true,
+                        tension: 0.4,
+                        borderWidth: 3,
+                        pointRadius: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { grid: { display: false }, ticks: { color: '#64748b', font: { size: 10 } } },
+                        y: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#64748b', font: { size: 10 } } }
+                    }
+                }
+            });
+        }
+
+        function startTelemetry() {
+            const feed = document.getElementById('telemetryFeed');
+            const messages = [
+                "[AUTH] SESSION_INIT :: DELFT_CORE_7",
+                "[SCAN] SAR_SAT_G14 :: CLOUD_PENETRATION_NOMINAL",
+                "[DATA] RIVER_BHU_07 :: DEPTH_STABILIZED (1.82m)",
+                "[AI] NEURAL_MODEL :: RETRAINING_COMPLETE (ERR: 0.002)",
+                "[WARN] PRECIP_ANOMALY :: DISTRICT_NORTH_3",
+                "[IOT] MESH_NODE_X9 :: SIGNAL_STRENGTH_78%",
+                "[OPS] GATE_COMMAND :: AUTO_HYDRAULIC_HOLD",
+                "[GIS] RENDER_TASK :: SPATIAL_OVERLAY_V2_READY"
+            ];
+
+            setInterval(() => {
+                const p = document.createElement('div');
+                const msg = messages[Math.floor(Math.random() * messages.length)];
+                const time = new Date().toLocaleTimeString('en-GB', { hour12: false });
+                p.innerHTML = `<span class="text-gray-600">[${time}]</span> ${msg}`;
+                feed.prepend(p);
+                if (feed.children.length > 15) feed.lastElementChild.remove();
+            }, 1500);
+        }
+
+        // --- INIT ALL ---
+        window.onload = () => {
+            AOS.init({ duration: 1000, once: true });
+            initThree();
+            animateThree();
+            initMap();
+            initCharts();
+            startTelemetry();
+            
+            window.addEventListener('resize', () => {
+                camera.aspect = window.innerWidth / window.innerHeight;
+                camera.updateProjectionMatrix();
+                renderer.setSize(window.innerWidth, window.innerHeight);
+            });
+        };
+    </script>
+</body>
+</html>
